@@ -1,33 +1,40 @@
-# LayoutTap
+<p align="center"><img src="Resources/Icon.png" width="92" height="92" alt=""></p>
+<h1 align="center">LayoutTap</h1>
+<p align="center">Switch keyboard layouts as you press Space, before you release the shortcut.</p>
+<p align="center"><strong><a href="https://github.com/geexup/LayoutTap/releases/download/v0.1.0/LayoutTap-0.1.0-macOS-universal.zip">Download for macOS</a></strong> · <a href="README.ru.md">По-русски</a> · <a href="https://github.com/geexup/LayoutTap/releases/tag/v0.1.0">Release notes</a></p>
 
-Локальная тестовая сборка для macOS 13 и новее. Swift, AppKit и SwiftUI, без сторонних библиотек. Бинарный файл собирается сразу для Apple Silicon и Intel.
+LayoutTap is a small Mac menu bar app for people who start typing before the keyboard layout has caught up. It asks macOS to select the next input source on key-down. It never rewrites text.
 
-Задача LayoutTap — успеть выбрать следующую раскладку, пока вы ещё отпускаете ⌘ и пробел. Программа вызывает системный API при нажатии и не ждёт отпускания. Результат зависит от того, когда macOS и активный редактор применят изменение. Программа не исправляет уже набранные буквы.
+**macOS 13 or later** · Apple Silicon and Intel · English and Russian UI · MIT
 
-## Начало работы
+## Install
 
-1. Откройте LayoutTap.app. Если окно закрыто, нажмите значок с двумя стрелками или паузой в строке меню и выберите «Настройки и проверка…».
-2. Выберите сочетание. Варианты включают ⌘ + пробел, ⌃ + пробел и ⌥ + пробел. Пока программа работает, выбранное сочетание может заменять системную команду, например Spotlight или ввод неразрывного пробела.
-3. Включите верхний переключатель. Должно быть включено не менее двух источников ввода. Программа обходит их в порядке, который возвращает macOS.
-4. Нажмите сочетание и сразу начните печатать. Счётчик «Срабатываний» показывает количество успешных запросов LayoutTap за текущий период работы. Смена языка другим способом счётчик не увеличит.
+1. Download the [universal ZIP](https://github.com/geexup/LayoutTap/releases/download/v0.1.0/LayoutTap-0.1.0-macOS-universal.zip), unzip it, and drag **LayoutTap.app** to **Applications**.
+2. Open LayoutTap. Choose **⌘ Space**, **⌃ Space**, or **⌥ Space** and turn on the switch. Enable at least two input sources in macOS first.
+3. Try typing immediately after switching. The **Handled** counter increases when LayoutTap sends a successful switch request. Close the window with **Done** to keep it running in the menu bar.
 
-Пауза освобождает сочетание. «Готово» закрывает окно и очищает поле проверки. Команда «Завершить LayoutTap» полностью выгружает программу. Автозапуск выключен по умолчанию. Если включили его, перед удалением отключите в окне приложения. Для удаления завершите LayoutTap и переместите приложение в Корзину.
+**First launch.** Version 0.1.0 is ad hoc signed. It has no Developer ID signature or Apple notarization. macOS may block it. You can [build from source](#build-from-source) or review [Apple’s guidance for opening downloaded apps](https://support.apple.com/en-us/102445). Only approve an app if you trust its source.
 
-## Проверка с ABC и русской раскладкой
+While active, LayoutTap may replace the shortcut’s usual action, such as Spotlight. Choose **Pause** or quit from the menu bar to release it. System shortcut settings stay unchanged. Launch at login is optional and off by default.
 
-Начните с русской раскладки. Нажмите ⌘ + пробел, отпустите и без паузы нажмите физическую A. Повторите десять раз. Ожидается строка **aфaфaфaфaф**. Цифра в счётчике должна вырасти на 10. Удержание пробела должно считаться один раз. Затем попробуйте обычные слова в вашем редакторе и сравните с паузой при той же скорости печати.
+## Try it
 
-Если счётчик не меняется, проверьте, не забирает ли сочетание другая программа или macOS. Если счётчик растёт, а первые буквы ошибочные, зафиксируйте версию macOS, приложение и направление переключения. Для отчёта достаточно тестовой строки без личного текста.
+With ABC and Russian enabled, start in Russian. Press the shortcut, release it and immediately press the physical A key. Repeat ten times. You should see **aфaфaфaфaф**. Try the same test with LayoutTap paused if your system uses the same shortcut.
 
-## Как это работает
+In one automated test using two layouts on an Apple Silicon Mac, **39 of 40** first letters matched the intended layout with LayoutTap, compared with **24 of 40** using the system shortcut. One letter still arrived in the old layout in the fastest series. Your results may vary by app and hardware. [Test method and results in Russian](LOCAL-TEST.md).
 
-- Для одного выбранного сочетания используется `RegisterEventHotKey` с `kEventHotKeyExclusive`. Программа не устанавливает монитор всех клавиш, не запрашивает «Универсальный доступ», не изменяет сочетания клавиш в системных настройках.
-- В обработчике `kEventHotKeyPressed` программа сверяет текущий источник через `TISCopyCurrentKeyboardInputSource` и сразу вызывает `TISSelectInputSource`. Автоповторы подавляются до `kEventHotKeyReleased`. Между двумя отдельными нажатиями искусственной паузы нет.
-- Настройки сохраняются локально. Поле проверки живёт в памяти до закрытия окна. В приложение не встроены сетевые запросы, телеметрия или запись текста.
+If you see a missed switch, [report it](https://github.com/geexup/LayoutTap/issues) with your macOS version, app, input sources, shortcut and whether the counter increased. Leave out personal text.
 
-## Сборка и тесты
+## How it works
 
-Нужны macOS и инструменты разработчика Apple с компилятором Swift.
+- `RegisterEventHotKey` registers just one shortcut. No Accessibility or Input Monitoring permission is required.
+- On `kEventHotKeyPressed`, LayoutTap reads the current source with `TISCopyCurrentKeyboardInputSource` and calls `TISSelectInputSource`. It cycles through enabled, selectable keyboard sources in the order macOS provides.
+- Holding the shortcut triggers one switch. Releasing it immediately allows the next press.
+- No network calls, telemetry or keyboard logging. The test field clears when its window closes.
+
+## Build from source
+
+On a Mac with Xcode or Apple Command Line Tools installed, run these commands from the repository root.
 
 ```sh
 ./Scripts/build.sh
@@ -35,9 +42,9 @@
 open .build/LayoutTap.app
 ```
 
-Сборка подписана локально (ad hoc). Для распространения через интернет ещё нужны проверка релизной сборки, подпись Developer ID и нотариализация.
+The build produces a locally signed universal app with no third-party dependencies. Quit any other running copy before opening it.
 
-Дополнительные тесты запускаются по одному в интерактивном сеансе с ровно двумя раскладками ABC и Русская. На несколько секунд они меняют текущий системный источник и затем возвращают исходный. Не печатайте до завершения теста. Проверки ниже не генерируют нажатий и не проверяют реальную горячую клавишу.
+The optional integration tests require a logged-in session with only ABC and Russian enabled. Each temporarily switches the system layout and restores it afterwards. Run one at a time and avoid typing until it exits.
 
 ```sh
 ./Scripts/test.sh --layouts
@@ -45,8 +52,8 @@ open .build/LayoutTap.app
 ./Scripts/test.sh --stress
 ```
 
-Первый тест проверяет раскладку и таблицу символов сразу после переключения и через 160 мс. Второй измеряет, когда другой процесс увидит новое соответствие физической A. Стресс-тест уменьшает интервал между сменами до 35 мс. Эти измерения не равны задержке вывода символа в редакторе.
+These check the layout mapping immediately and after 160 ms, visibility from a second process, and rapid switches 35 ms apart. They do not generate keystrokes or reproduce the separate end-to-end benchmark.
 
 ## License
 
-MIT. См. [LICENSE](LICENSE).
+[MIT](LICENSE)
